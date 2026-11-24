@@ -3,7 +3,7 @@ pub use dbus::{
     self,
     blocking::{Connection, stdintf::org_freedesktop_dbus::Properties},
 };
-use std::time::Duration;
+use std::{fmt::Debug, time::Duration};
 
 #[derive(Debug)]
 pub enum DbusConnectionType {
@@ -56,4 +56,32 @@ where
         .context("Failed to get dbus property")?;
 
     Ok(property)
+}
+
+#[tracing::instrument(err)]
+pub fn set_property<T>(query: DbusPropertyQuery, value: T) -> Result<()>
+where
+    T: dbus::arg::Arg + dbus::arg::Append + Debug,
+{
+    let DbusPropertyQuery {
+        connection_type,
+        destination,
+        path,
+        interface,
+        property,
+    } = query;
+
+    let connection = match connection_type {
+        DbusConnectionType::System => Connection::new_system(),
+        DbusConnectionType::Session => Connection::new_session(),
+    }
+    .context("Failed to create dbus connection")?;
+
+    let proxy = connection.with_proxy(destination, path, Duration::from_secs(5));
+
+    proxy
+        .set(interface, property, value)
+        .context("Failed to set dbus property")?;
+
+    Ok(())
 }
