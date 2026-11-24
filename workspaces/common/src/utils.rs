@@ -70,6 +70,7 @@ pub mod env {
     use std::{env, path::PathBuf, str::FromStr};
     use tracing::Level;
 
+    #[must_use]
     pub fn get_log_level() -> Option<Level> {
         std::env::var("AS_LOG")
             .with_context(|| {
@@ -88,14 +89,17 @@ pub mod env {
             .ok()
     }
 
+    #[must_use]
     pub fn is_devcontainer() -> bool {
         env::var("RUN_IN_VSCODE_DEVCONTAINER").is_ok()
     }
 
+    #[must_use]
     pub fn is_flatpak_container() -> bool {
         env::var("container").is_ok_and(|value| value == "flatpak")
     }
 
+    #[must_use]
     pub fn get_language() -> Option<String> {
         env::var("LANG").ok().and_then(|language| {
             language
@@ -105,10 +109,12 @@ pub mod env {
         })
     }
 
+    #[must_use]
     pub fn get_user_name() -> String {
         glib::user_name().to_string_lossy().to_string()
     }
 
+    #[must_use]
     pub fn get_user_id() -> u32 {
         unsafe extern "C" {
             fn getuid() -> u32;
@@ -117,20 +123,24 @@ pub mod env {
         unsafe { getuid() }
     }
 
+    #[must_use]
     pub fn get_user_runtime_dir() -> String {
         glib::user_runtime_dir().to_string_lossy().to_string()
     }
 
+    #[must_use]
     pub fn get_user_home_dir() -> PathBuf {
         glib::home_dir()
     }
 
+    #[must_use]
     pub fn get_current_dir() -> PathBuf {
         std::env::current_dir().unwrap_or(glib::current_dir())
     }
 }
 
 pub mod strings {
+    #[must_use]
     pub fn capitalize(string: &str) -> String {
         let mut chars = string.chars();
         chars
@@ -141,6 +151,7 @@ pub mod strings {
             + chars.as_str()
     }
 
+    #[must_use]
     pub fn capitalize_all_words(string: &str) -> String {
         string
             .split(' ')
@@ -179,6 +190,7 @@ pub mod command {
         pub stderr: String,
     }
 
+    #[must_use]
     pub fn test_command_available_sync(command: &str) -> bool {
         let run_command = format!("which {command}");
         let run_command = run_command.trim();
@@ -187,11 +199,7 @@ pub mod command {
             return false;
         };
 
-        if !response.success {
-            return false;
-        }
-
-        true
+        response.success
     }
 
     pub fn run_command_background(command: &str) -> Result<()> {
@@ -241,6 +249,7 @@ pub mod command {
         run_command_sync_env(command, &HashMap::new())
     }
 
+    #[must_use]
     pub fn parse_output(std_descriptor: &[u8]) -> String {
         String::from_utf8_lossy(std_descriptor).to_string()
     }
@@ -257,10 +266,12 @@ pub mod vec {
 }
 
 pub trait OnceLockExt<T> {
+    #[must_use]
     fn get_value(&self) -> &T;
 }
 impl<T> OnceLockExt<T> for OnceLock<T> {
     fn get_value(&self) -> &T {
+        #![allow(clippy::expect_used)]
         self.get().expect("OnceLock not initialized")
     }
 }

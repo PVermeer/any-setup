@@ -31,6 +31,7 @@ pub struct App {
 }
 
 impl App {
+    #![allow(clippy::expect_used)]
     pub fn new(adw_application: &libadwaita::Application, arguments: &Cli) -> Rc<Self> {
         Rc::new({
             let display = gdk::Display::default().expect("Failed to connect to display");

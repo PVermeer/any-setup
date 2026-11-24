@@ -43,14 +43,17 @@ pub fn create_stand_alone_desktop_file(app_dirs: &AppDirs) -> Result<DesktopEntr
     Ok(base_desktop_file)
 }
 
+#[must_use]
 pub fn get_icon_data_in() -> &'static [u8] {
     ICON_IN
 }
 
+#[must_use]
 pub fn get_meta_info_in() -> &'static str {
     META_INFO_IN
 }
 
+#[must_use]
 pub fn get_meta_info() -> &'static str {
     let app_id = config::APP_ID.get_value();
     DESKTOP
@@ -59,14 +62,17 @@ pub fn get_meta_info() -> &'static str {
         .unwrap_or_default()
 }
 
+#[must_use]
 pub fn get_app_description() -> &'static str {
     APP_DESCRIPTION
 }
 
+#[must_use]
 pub fn get_desktop_file_in() -> &'static str {
     DESKTOP_FILE_IN
 }
 
+#[must_use]
 pub fn get_polkit_policy_file_in() -> &'static str {
     POLKIT_POLICY_IN
 }

@@ -66,7 +66,7 @@ impl AppWindow {
 
         self.adw_window.connect_close_request(move |_window| {
             if !self_clone.confirmed_close.get()
-                && let Some(running_tasks_dialog) = self_clone.get_running_tasks_dialog(&app_clone)
+                && let Some(running_tasks_dialog) = Self::get_running_tasks_dialog(&app_clone)
             {
                 let self_clone_2 = self_clone.clone();
                 let app_clone_2 = app_clone.clone();
@@ -135,7 +135,7 @@ impl AppWindow {
         self.adw_window.set_maximized(is_maximized);
     }
 
-    fn get_running_tasks_dialog(&self, app: &Rc<App>) -> Option<AlertDialog> {
+    fn get_running_tasks_dialog(app: &Rc<App>) -> Option<AlertDialog> {
         if !app.task_manager.is_running() {
             return None;
         }

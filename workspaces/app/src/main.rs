@@ -1,16 +1,3 @@
-#![warn(clippy::all)]
-#![warn(clippy::pedantic)]
-#![warn(
-    clippy::dbg_macro,
-    clippy::unwrap_used,
-    // clippy::expect_used,
-    clippy::todo,
-    clippy::panic
-)]
-#![deny(clippy::unwrap_used)]
-#![allow(clippy::cast_precision_loss)]
-#![allow(clippy::unused_self)]
-
 mod application;
 
 use anyhow::Result;
@@ -58,8 +45,7 @@ fn init_locale() {
         let language_stem = language
             .split('_')
             .next()
-            .map(std::string::ToString::to_string)
-            .unwrap_or_default();
+            .map_or_default(std::string::ToString::to_string);
         let mut locale = String::new();
 
         // Create fallback (e.g. `en_GB` -> `en` when en_GB does not exists)
@@ -71,8 +57,7 @@ fn init_locale() {
             let lang_stem = lang
                 .split('_')
                 .next()
-                .map(std::string::ToString::to_string)
-                .unwrap_or_default();
+                .map_or_default(std::string::ToString::to_string);
             if language_stem == lang_stem {
                 locale = lang_stem;
             }

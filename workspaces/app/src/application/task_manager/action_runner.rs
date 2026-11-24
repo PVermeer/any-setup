@@ -184,7 +184,7 @@ impl ActionRunner {
         self.elevate
     }
 
-    #[allow(clippy::too_many_lines)] // Lot of output lines
+    #[allow(clippy::too_many_lines, clippy::cast_precision_loss)] // Lot of output lines
     pub fn run_actions(
         &self,
         is_a_undo_after_failure_run: bool,

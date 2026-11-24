@@ -1,3 +1,5 @@
+#![allow(clippy::expect_used)]
+
 use crate::{assets, config, utils::OnceLockExt};
 use anyhow::Result;
 use freedesktop_desktop_entry::DesktopEntry;

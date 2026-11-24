@@ -1,4 +1,4 @@
-#![allow(dead_code)]
+#![allow(dead_code, clippy::expect_used)]
 
 use anyhow::{Context, Result, bail};
 use common::{
@@ -152,7 +152,11 @@ fn validate_desktop_file(path: &PathBuf) -> Result<()> {
 }
 
 fn project_path() -> PathBuf {
-    Path::new("").join("..").join("..").canonicalize().unwrap()
+    Path::new("")
+        .join("..")
+        .join("..")
+        .canonicalize()
+        .expect("Failed to canonicalize project path")
 }
 
 fn assets_path() -> PathBuf {
