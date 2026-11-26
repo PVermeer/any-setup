@@ -698,7 +698,7 @@ mod tests {
             symlink(&self.source, target).unwrap();
         }
 
-        fn assert_symlink_points_to(&self, target: &Path, expected: &Path) {
+        fn assert_symlink_points_to(target: &Path, expected: &Path) {
             let link = fs::read_link(target).unwrap();
             let resolved = if link.is_absolute() {
                 link
@@ -1017,8 +1017,8 @@ mod tests {
 
         action.add_symlinks(&mut output, &fixture.context).unwrap();
 
-        fixture.assert_symlink_points_to(&fixture.pipewire_pulse_target, &fixture.source);
-        fixture.assert_symlink_points_to(&fixture.pipewire_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.pipewire_pulse_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.pipewire_target, &fixture.source);
     }
 
     #[test]
@@ -1033,8 +1033,8 @@ mod tests {
 
         action.add_symlinks(&mut output, &fixture.context).unwrap();
 
-        fixture.assert_symlink_points_to(&fixture.pipewire_pulse_target, &fixture.source);
-        fixture.assert_symlink_points_to(&fixture.pipewire_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.pipewire_pulse_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.pipewire_target, &fixture.source);
     }
 
     #[test]
@@ -1096,7 +1096,7 @@ mod tests {
 
         action.add_symlinks(&mut output, &fixture.context).unwrap();
 
-        fixture.assert_symlink_points_to(&fixture.rpm_repo_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.rpm_repo_target, &fixture.source);
     }
 
     #[test]
@@ -1110,7 +1110,7 @@ mod tests {
 
         action.add_symlinks(&mut output, &fixture.context).unwrap();
 
-        fixture.assert_symlink_points_to(&fixture.rpm_repo_target, &fixture.source);
+        TestContext::assert_symlink_points_to(&fixture.rpm_repo_target, &fixture.source);
     }
 
     // Removing symlinks
