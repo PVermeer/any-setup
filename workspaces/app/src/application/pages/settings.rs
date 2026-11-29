@@ -12,7 +12,7 @@ use libadwaita::{
     prelude::{PreferencesGroupExt, PreferencesPageExt},
 };
 use std::{process::Command, rc::Rc, sync::Arc};
-use switch_row::build_switch_row;
+use switch_row::SwitchRowApp;
 use tracing::{debug, error};
 
 pub struct SettingsPage {
@@ -67,8 +67,8 @@ impl SettingsPage {
                     }
 
                     Setting::Switch(switch) => {
-                        let switch_row = build_switch_row(switch, task_manager, user_context);
-                        pref_group.add(&switch_row);
+                        let switch_row_app = SwitchRowApp::new(switch, task_manager, user_context);
+                        pref_group.add(&switch_row_app.switch_row);
                     }
                 }
             }

@@ -5,6 +5,7 @@ use crate::application::task_manager::{
     user_execution_context::UserExecutionContext,
 };
 use anyhow::Result;
+use futures::future;
 use gtk::InputPurpose;
 use serde::Deserialize;
 use std::{collections::HashMap, sync::Arc};
@@ -54,16 +55,17 @@ pub struct Switch {
 }
 
 impl Switch {
-    pub fn get_status(
+    pub async fn get_status(
         &self,
         user_context: &Arc<UserExecutionContext>,
         needs_user_context: bool,
     ) -> ActionState {
-        let action_states: Vec<ActionState> = self
-            .actions
-            .iter()
-            .map(|action| action.get_status(user_context, needs_user_context))
-            .collect();
+        let action_states = future::join_all(
+            self.actions
+                .iter()
+                .map(|action| action.get_status_async(user_context, needs_user_context)),
+        )
+        .await;
 
         let final_action_state = if let Some(unavailable) = action_states
             .iter()

@@ -11,6 +11,7 @@ use super::user_execution_context::UserExecutionContext;
 use anyhow::Result;
 use dconf::DconfAction;
 use flatpak::FlatpakAction;
+use gtk::gio;
 use rpm_ostree::RpmOstreeAction;
 use serde::{Deserialize, Serialize};
 use std::{fmt::Display, process::Output, sync::Arc};
@@ -68,7 +69,7 @@ impl ActionState {
     }
 }
 
-pub trait IsAction: Display {
+pub trait IsAction: Display + Clone + Send + 'static {
     fn run_action(
         &self,
         output: &mut Output,
@@ -76,14 +77,35 @@ pub trait IsAction: Display {
         needs_user_contex: bool,
         actions: &[Action],
     ) -> Result<()>;
+
     fn needs_elevation(&self) -> bool;
+
     fn get_status(
         &self,
         user_context: &Arc<UserExecutionContext>,
         needs_user_contex: bool,
     ) -> ActionState;
+
+    /// Async wrapper for ``get_status()``
+    async fn get_status_async(
+        &self,
+        user_context: &Arc<UserExecutionContext>,
+        needs_user_context: bool,
+    ) -> ActionState {
+        let self_clone = self.clone();
+        let user_context = user_context.clone();
+
+        let result =
+            gio::spawn_blocking(move || self_clone.get_status(&user_context, needs_user_context))
+                .await;
+
+        result.unwrap_or(ActionState::UnAvailable("Failed to get status".to_string()))
+    }
+
     fn fail_allowed(&self) -> bool;
+
     fn to_undo(&self) -> Self;
+
     /// This function runs before a retry is attempted
     fn before_retry(
         &self,
