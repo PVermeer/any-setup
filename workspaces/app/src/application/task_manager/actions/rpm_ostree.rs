@@ -16,7 +16,7 @@ use std::{
     process::{Command, Output},
     sync::Arc,
 };
-use tracing::{debug, error};
+use tracing::{debug, error, warn};
 
 #[derive(Serialize, Deserialize, Hash, Clone, Debug)]
 #[serde(tag = "type", rename_all = "lowercase")]
@@ -33,6 +33,7 @@ pub enum RpmOstreeAction {
         add: Option<Vec<String>>,
         remove: Option<Vec<String>>,
     },
+    Update,
 }
 
 impl Display for RpmOstreeAction {
@@ -50,15 +51,18 @@ impl Display for RpmOstreeAction {
                 if let Some(remove) = remove {
                     let _ = writeln!(
                         fmt_string,
-                        "Rpm Ostree removing kargs: {}",
+                        "Rpm Ostree removing kargs: {}.",
                         remove.join(" ")
                     );
                 }
                 if let Some(add) = add {
-                    let _ = write!(fmt_string, "Rpm Ostree adding kargs: {}", add.join(" "));
+                    let _ = write!(fmt_string, "Rpm Ostree adding kargs: {}.", add.join(" "));
                 }
 
                 write!(f, "{fmt_string}")
+            }
+            Self::Update => {
+                write!(f, "Rpm Ostree updating.")
             }
         }
     }
@@ -94,6 +98,13 @@ impl RpmOstreeAction {
                         command.arg(format!("--delete-if-present={karg}"));
                     }
                 }
+
+                command
+            }
+
+            Self::Update => {
+                let mut command = Command::new("rpm-ostree");
+                command.args(["update", "--unchanged-exit-77"]);
 
                 command
             }
@@ -136,7 +147,14 @@ impl IsAction for RpmOstreeAction {
             Self::Install { .. } => "Failed to run rpm-ostree install action",
             Self::Remove { .. } => "Failed to run rpm-ostree remove action",
             Self::Kargs { .. } => "Failed to run rpm-ostree kargs action",
+            Self::Update { .. } => "Failed to run rpm-ostree update action",
         })?;
+
+        if let Some(exit_code) = output.status.code()
+            && exit_code == 77
+        {
+            output.append_stdout("No updates found");
+        }
 
         output.append_output(command_output);
 
@@ -145,7 +163,7 @@ impl IsAction for RpmOstreeAction {
 
     fn needs_elevation(&self) -> bool {
         match self {
-            Self::Install { .. } | Self::Remove { .. } => false,
+            Self::Install { .. } | Self::Remove { .. } | Self::Update => false,
             Self::Kargs { .. } => true,
         }
     }
@@ -165,7 +183,7 @@ impl IsAction for RpmOstreeAction {
 
         let action_state = match self {
             Self::Install { packages, .. } => {
-                let Ok(status) = StatusJson::new() else {
+                let Ok(status) = StatusJson::get() else {
                     let message = "Failed to get rpm-ostree status";
                     error!(message);
                     return ActionState::UnAvailable(message.to_string());
@@ -184,7 +202,7 @@ impl IsAction for RpmOstreeAction {
             }
 
             Self::Remove { packages, .. } => {
-                let Ok(status) = StatusJson::new() else {
+                let Ok(status) = StatusJson::get() else {
                     let message = "Failed to get rpm-ostree status";
                     error!(message);
                     return ActionState::UnAvailable(message.to_string());
@@ -222,6 +240,22 @@ impl IsAction for RpmOstreeAction {
 
                 Self::get_action_state_from_kargs(add, remove, &stdout)
             }
+
+            Self::Update => {
+                let Ok(output) = self.get_command().output() else {
+                    let message = "Failed to run 'rpm-ostree update'";
+                    error!(message);
+                    return ActionState::UnAvailable(message.to_string());
+                };
+
+                if let Some(exit_code) = output.status.code()
+                    && exit_code == 77
+                {
+                    return ActionState::Done;
+                }
+
+                ActionState::Available
+            }
         };
 
         debug!(action = %self, %action_state, "Current action state");
@@ -234,7 +268,7 @@ impl IsAction for RpmOstreeAction {
             Self::Install { fail_allowed, .. } | Self::Remove { fail_allowed, .. } => {
                 fail_allowed.is_some_and(|fail_allowed| fail_allowed)
             }
-            Self::Kargs { .. } => false,
+            Self::Kargs { .. } | Self::Update { .. } => false,
         }
     }
 
@@ -260,6 +294,11 @@ impl IsAction for RpmOstreeAction {
                 add: remove,
                 remove: add,
             },
+
+            Self::Update => {
+                warn!("Undo action requested on rpm-ostree update action");
+                self.clone()
+            }
         }
     }
 

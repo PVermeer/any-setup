@@ -2,7 +2,6 @@ use super::YamlPage;
 use crate::application::task_manager::{
     action_runner::ActionRunner, user_execution_context::UserExecutionContext,
 };
-use anyhow::Result;
 use serde::Deserialize;
 use std::{collections::HashMap, sync::Arc};
 
@@ -42,10 +41,10 @@ pub struct ContentPageYaml {
 }
 
 impl YamlPage for ContentPageYaml {
-    fn get_action_runners(
+    fn action_runners(
         &self,
         _user_context: &Arc<UserExecutionContext>,
-    ) -> Result<HashMap<u64, Arc<ActionRunner>>> {
-        Ok(HashMap::default())
+    ) -> HashMap<u64, Arc<ActionRunner>> {
+        HashMap::default()
     }
 }

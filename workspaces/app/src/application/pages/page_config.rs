@@ -1,6 +1,6 @@
 use super::{
     DynPage, YamlPage, content::ContentPage, content_yaml::ContentPageYaml, settings::SettingsPage,
-    settings_yaml::SettingsPageYaml,
+    settings_yaml::SettingsPageYaml, update::UpdatePage, update_yaml::UpdatePageYaml,
 };
 use crate::application::task_manager::{
     TaskManager, action_runner::ActionRunner, user_execution_context::UserExecutionContext,
@@ -15,6 +15,7 @@ use tracing::{debug, info};
 pub enum PageYaml {
     Content(ContentPageYaml),
     Settings(SettingsPageYaml),
+    Update(UpdatePageYaml),
 }
 
 impl PageYaml {
@@ -36,20 +37,22 @@ impl PageYaml {
         self,
         task_manager: &Rc<TaskManager>,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Rc<dyn DynPage>> {
+    ) -> Rc<dyn DynPage> {
         match self {
-            Self::Content(yaml) => ContentPage::new(yaml).build_page(task_manager, user_context),
-            Self::Settings(yaml) => SettingsPage::new(yaml).build_page(task_manager, user_context),
+            Self::Content(yaml) => ContentPage::new(yaml),
+            Self::Settings(yaml) => SettingsPage::new(yaml, task_manager, user_context),
+            Self::Update(yaml) => UpdatePage::new(yaml, task_manager, user_context),
         }
     }
 
-    pub fn into_action_runners(
-        self,
+    pub fn action_runners(
+        &self,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<HashMap<u64, Arc<ActionRunner>>> {
+    ) -> HashMap<u64, Arc<ActionRunner>> {
         match self {
-            Self::Content(yaml) => yaml.get_action_runners(user_context),
-            Self::Settings(yaml) => yaml.get_action_runners(user_context),
+            Self::Content(yaml) => yaml.action_runners(user_context),
+            Self::Settings(yaml) => yaml.action_runners(user_context),
+            Self::Update(yaml) => yaml.action_runners(user_context),
         }
     }
 }

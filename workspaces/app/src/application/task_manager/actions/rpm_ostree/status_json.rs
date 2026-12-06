@@ -1,13 +1,21 @@
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 use common::utils;
 use serde::{Deserialize, Serialize};
 use serde_json;
-use std::process::Command;
+use std::{process::Command, sync::OnceLock};
 use tracing::error;
 
 #[derive(Serialize, Deserialize, Debug)]
+#[serde(rename_all = "kebab-case")]
 pub struct Deployment {
     packages: Vec<String>,
+    version: String,
+    container_image_reference: String,
+    base_timestamp: u32,
+    timestamp: u32,
+    staged: bool,
+    booted: bool,
+    pinned: bool,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -15,8 +23,24 @@ pub struct StatusJson {
     deployments: Vec<Deployment>,
 }
 
+/// Singleton so it's data can be reused
+static CONFIG: OnceLock<StatusJson> = OnceLock::new();
+
 impl StatusJson {
-    pub fn new() -> Result<Self> {
+    pub fn get() -> Result<&'static Self> {
+        match CONFIG.get() {
+            None => match Self::new() {
+                Ok(status_json) => {
+                    let _ = CONFIG.set(status_json);
+                    CONFIG.get().context("Failed to get rpm-ostree output")
+                }
+                Err(error) => Err(error),
+            },
+            Some(status_json) => Ok(status_json),
+        }
+    }
+
+    fn new() -> Result<Self> {
         let Ok(output) = Command::new("rpm-ostree")
             .arg("status")
             .arg("--json")

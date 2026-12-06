@@ -2,14 +2,12 @@ use super::{
     ContentNavPageBuild, DynPage, NavPage,
     content_yaml::{Content, ContentPageYaml, Header, TextAlign},
 };
-use crate::application::task_manager::{TaskManager, user_execution_context::UserExecutionContext};
-use anyhow::Result;
 use gtk::{
     Align, Image, Justification, Label, Orientation,
     prelude::{BoxExt, WidgetExt},
 };
 use libadwaita::NavigationPage;
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 pub struct ContentPage {
     yaml: ContentPageYaml,
@@ -18,18 +16,22 @@ pub struct ContentPage {
 }
 
 impl ContentPage {
-    pub fn new(yaml: ContentPageYaml) -> Self {
+    pub fn new(yaml: ContentPageYaml) -> Rc<Self> {
         let ContentNavPageBuild {
             nav_page,
             _toolbar,
             content,
         } = Self::build_content_nav_page(&yaml.title);
 
-        Self {
+        let mut this = Self {
             yaml,
             nav_page,
             content_box: content,
-        }
+        };
+
+        this.build();
+
+        Rc::new(this)
     }
 
     fn build(&mut self) {
@@ -125,14 +127,4 @@ impl NavPage for ContentPage {
     }
 }
 
-impl DynPage for ContentPage {
-    fn build_page(
-        mut self,
-        _task_manager: &Rc<TaskManager>,
-        _user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Rc<dyn DynPage>> {
-        self.build();
-
-        Ok(Rc::new(self))
-    }
-}
+impl DynPage for ContentPage {}

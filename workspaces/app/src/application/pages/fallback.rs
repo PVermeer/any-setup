@@ -1,12 +1,8 @@
-use crate::application::{
-    pages::{DynPage, NavPage, NavPageBuild},
-    task_manager::{TaskManager, user_execution_context::UserExecutionContext},
-};
-use anyhow::Result;
+use crate::application::pages::{DynPage, NavPage, NavPageBuild};
 use common::app_dirs::AppDirs;
 use gtk::{Align, Justification, Label, Orientation, ScrolledWindow, prelude::BoxExt};
 use libadwaita::{Clamp, NavigationPage};
-use std::{rc::Rc, sync::Arc};
+use std::rc::Rc;
 
 pub struct FallbackPage {
     nav_page: NavigationPage,
@@ -14,7 +10,7 @@ pub struct FallbackPage {
 }
 
 impl FallbackPage {
-    pub fn new(app_dirs: &Rc<AppDirs>) -> Self {
+    pub fn new(app_dirs: &Rc<AppDirs>) -> Rc<Self> {
         let icon = "go-home-symbolic".to_string();
         let title = &t!("pages.fallback.title");
 
@@ -44,7 +40,7 @@ impl FallbackPage {
             Self::build_header_text(&t!("pages.fallback.get_started", dir = pages_dir.display()));
         content_box.append(&header_text);
 
-        Self { nav_page, icon }
+        Rc::new(Self { nav_page, icon })
     }
 
     fn build_header_text(text: &str) -> gtk::Box {
@@ -81,12 +77,4 @@ impl NavPage for FallbackPage {
     }
 }
 
-impl DynPage for FallbackPage {
-    fn build_page(
-        self,
-        _task_manager: &Rc<TaskManager>,
-        _user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Rc<dyn DynPage>> {
-        Ok(Rc::new(self))
-    }
-}
+impl DynPage for FallbackPage {}

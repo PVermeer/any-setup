@@ -5,7 +5,6 @@ use crate::application::{
     pages::{DynPage, NavPage, PrefNavPageBuild},
     task_manager::{TaskManager, user_execution_context::UserExecutionContext},
 };
-use anyhow::Result;
 use gtk::{Button, glib, prelude::ButtonExt};
 use libadwaita::{
     ButtonContent, EntryRow, NavigationPage, PreferencesGroup, PreferencesPage,
@@ -22,18 +21,26 @@ pub struct SettingsPage {
 }
 
 impl SettingsPage {
-    pub fn new(yaml: SettingsPageYaml) -> Self {
+    pub fn new(
+        yaml: SettingsPageYaml,
+        task_manager: &Rc<TaskManager>,
+        user_context: &Arc<UserExecutionContext>,
+    ) -> Rc<Self> {
         let PrefNavPageBuild {
             nav_page,
             nav_view: _,
             prefs_page,
         } = Self::build_preferences_nav_page(&yaml.title);
 
-        Self {
+        let this = Self {
             yaml,
             nav_page,
             prefs_page,
-        }
+        };
+
+        this.build(task_manager, user_context);
+
+        Rc::new(this)
     }
 
     fn build(&self, task_manager: &Rc<TaskManager>, user_context: &Arc<UserExecutionContext>) {
@@ -115,14 +122,4 @@ impl NavPage for SettingsPage {
     }
 }
 
-impl DynPage for SettingsPage {
-    fn build_page(
-        self,
-        task_manager: &Rc<TaskManager>,
-        user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Rc<dyn DynPage>> {
-        self.build(task_manager, user_context);
-
-        Ok(Rc::new(self))
-    }
-}
+impl DynPage for SettingsPage {}

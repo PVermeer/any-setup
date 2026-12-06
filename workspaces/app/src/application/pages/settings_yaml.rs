@@ -4,7 +4,6 @@ use crate::application::task_manager::{
     actions::{Action, ActionState, IsAction},
     user_execution_context::UserExecutionContext,
 };
-use anyhow::Result;
 use futures::future;
 use gtk::InputPurpose;
 use serde::Deserialize;
@@ -90,6 +89,10 @@ impl Switch {
 
         final_action_state
     }
+
+    pub fn action_runner(&self, user_context: &Arc<UserExecutionContext>) -> Arc<ActionRunner> {
+        ActionRunner::new(&self.title, &self.actions, user_context)
+    }
 }
 
 #[derive(Deserialize, Debug)]
@@ -122,10 +125,10 @@ pub struct SettingsPageYaml {
 }
 
 impl YamlPage for SettingsPageYaml {
-    fn get_action_runners(
+    fn action_runners(
         &self,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<HashMap<u64, Arc<ActionRunner>>> {
+    ) -> HashMap<u64, Arc<ActionRunner>> {
         let mut map = HashMap::new();
         for group in &self.groups {
             for setting in &group.settings {
@@ -134,8 +137,7 @@ impl YamlPage for SettingsPageYaml {
                         // TODO
                     }
                     Setting::Switch(switch) => {
-                        let action_runner =
-                            ActionRunner::new(&switch.title, &switch.actions, user_context);
+                        let action_runner = switch.action_runner(user_context);
                         let action_runner_undo = action_runner.to_undo();
 
                         map.insert(action_runner.get_id(), action_runner);
@@ -145,6 +147,6 @@ impl YamlPage for SettingsPageYaml {
             }
         }
 
-        Ok(map)
+        map
     }
 }

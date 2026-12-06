@@ -117,16 +117,7 @@ impl ActionRunner {
                     }
                 };
 
-                let action_runners = match page_yaml
-                    .into_action_runners(user_context)
-                    .context("Failed to create ActionRunners from yaml")
-                {
-                    Ok(action_runners) => action_runners,
-                    Err(error) => {
-                        error!(?error);
-                        continue;
-                    }
-                };
+                let action_runners = page_yaml.action_runners(user_context);
 
                 if let Some(action_runner) = action_runners.get(&action_runner_id) {
                     return Ok(action_runner.clone());

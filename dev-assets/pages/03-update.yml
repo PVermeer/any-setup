@@ -1,0 +1,4 @@
+page_type: update
+title: Update
+icon: software-update-available-symbolic
+package_manager: rpm-ostree

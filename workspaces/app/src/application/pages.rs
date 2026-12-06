@@ -4,6 +4,8 @@ mod fallback;
 pub mod page_config;
 mod settings;
 mod settings_yaml;
+mod update;
+mod update_yaml;
 
 use super::task_manager::{
     TaskManager, action_runner::ActionRunner, user_execution_context::UserExecutionContext,
@@ -12,7 +14,6 @@ use crate::application::{
     App,
     pages::{fallback::FallbackPage, page_config::PageYaml},
 };
-use anyhow::{Context, Result};
 use common::{app_dirs::AppDirs, utils};
 use gtk::{Orientation, ScrolledWindow};
 use libadwaita::{
@@ -31,10 +32,10 @@ impl Pages {
         app_dirs: &Rc<AppDirs>,
         task_manager: &Rc<TaskManager>,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Self> {
-        let pages = Self::load_page_configs(app_dirs, task_manager, user_context)?;
+    ) -> Self {
+        let pages = Self::load_page_configs(app_dirs, task_manager, user_context);
 
-        Ok(Self { pages })
+        Self { pages }
     }
 
     pub fn init(&self, app: &Rc<App>) {
@@ -54,7 +55,7 @@ impl Pages {
         app_dirs: &Rc<AppDirs>,
         task_manager: &Rc<TaskManager>,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Vec<Rc<dyn DynPage>>> {
+    ) -> Vec<Rc<dyn DynPage>> {
         let mut pages: Vec<Rc<dyn DynPage>> = Vec::new();
         let pages_dir = app_dirs.app_system_data_pages();
 
@@ -83,28 +84,17 @@ impl Pages {
                     }
                 };
 
-                let page = match page_yaml
-                    .into_page(task_manager, user_context)
-                    .context("Failed to create page from yaml")
-                {
-                    Ok(page) => page,
-                    Err(error) => {
-                        error!(?error);
-                        continue;
-                    }
-                };
-
-                pages.push(page);
+                pages.push(page_yaml.into_page(task_manager, user_context));
             }
         }
 
         if pages.is_empty() {
-            pages.push(FallbackPage::new(app_dirs).build_page(task_manager, user_context)?);
+            pages.push(FallbackPage::new(app_dirs));
 
             error!(?pages_dir, "No page files found");
         }
 
-        Ok(pages)
+        pages
     }
 }
 
@@ -210,17 +200,13 @@ pub trait NavPage {
     }
 }
 
-pub trait DynPage: NavPage {
-    fn build_page(
-        self,
-        task_manager: &Rc<TaskManager>,
-        user_context: &Arc<UserExecutionContext>,
-    ) -> Result<Rc<dyn DynPage>>;
-}
+pub trait DynPage: NavPage {}
 
 pub trait YamlPage {
-    fn get_action_runners(
+    // Map of all possible actionsrunners with id's
+    // so it can be found and matched by the app instance on the elevated app thread.
+    fn action_runners(
         &self,
         user_context: &Arc<UserExecutionContext>,
-    ) -> Result<HashMap<u64, Arc<ActionRunner>>>;
+    ) -> HashMap<u64, Arc<ActionRunner>>;
 }

@@ -45,7 +45,7 @@ impl SwitchRowApp {
         spinner.set_visible(true);
         switch_row.add_suffix(&spinner);
 
-        let action_runner = ActionRunner::new(&switch.title, &switch.actions, user_context);
+        let action_runner = switch.action_runner(user_context);
         let action_runner_undo = action_runner.to_undo();
 
         let this = Rc::new(Self {
